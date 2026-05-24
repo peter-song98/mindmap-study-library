@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Consequences of Ideas - Mindmap</title>
+  <style>
+    :root {
+      --paper: #f7f5ef;
+      --ink: #171717;
+      --muted: #67645d;
+      --line: #c8d1e6;
+      --root: #c7c8ff;
+      --topic: #b9d4ee;
+      --leaf: #a5ddd3;
+      --leaf-active: #76c9bb;
+      --panel: #ffffff;
+      --border: #dedbd0;
+      --shadow: 0 18px 45px rgba(43, 48, 63, .13);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header {
+      padding: 24px 28px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, .68);
+      backdrop-filter: blur(14px);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.04;
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(720px, 1fr) minmax(440px, 560px);
+      gap: 0;
+      min-height: 0;
+    }
+
+    .map-shell {
+      position: relative;
+      min-height: calc(100vh - 102px);
+      overflow: auto;
+      padding: 32px 24px;
+    }
+
+    .map {
+      position: relative;
+      min-width: 1250px;
+      min-height: 860px;
+    }
+
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    path {
+      fill: none;
+      stroke: #7490ff;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: .34;
+    }
+
+    path.branch-active {
+      stroke: #5b7cff;
+      stroke-width: 3.4;
+      opacity: .92;
+    }
+
+    .node {
+      position: absolute;
+      min-height: 54px;
+      border: 0;
+      border-radius: 8px;
+      color: #0f1720;
+      font: inherit;
+      text-align: left;
+      line-height: 1.15;
+      padding: 14px 18px;
+      cursor: pointer;
+      box-shadow: 0 9px 20px rgba(38, 67, 91, .1);
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease, opacity .16s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .node:hover,
+    .node:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(38, 67, 91, .15);
+      outline: none;
+    }
+
+    .root {
+      width: 250px;
+      background: var(--root);
+      font-size: 23px;
+      font-weight: 720;
+    }
+
+    .topic {
+      width: 310px;
+      background: var(--topic);
+      font-size: 19px;
+      font-weight: 680;
+    }
+
+    .leaf {
+      width: 360px;
+      min-height: 64px;
+      background: var(--leaf);
+      font-size: 17px;
+      font-weight: 640;
+    }
+
+    .node.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .node.branch-muted {
+      opacity: .58;
+    }
+
+    .synth {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border: 2px solid #6f83ff;
+      border-radius: 50%;
+      background: #fffef9;
+      color: #4557c8;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 820;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(61, 76, 128, .16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+      z-index: 3;
+    }
+
+    .synth:hover,
+    .synth:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 13px 24px rgba(61, 76, 128, .22);
+      outline: none;
+    }
+
+    .synth.active {
+      background: #fff0a8;
+      color: #171717;
+      border-color: #d3a91d;
+    }
+
+    .synth::after {
+      content: "";
+      position: absolute;
+      top: -26px;
+      bottom: -26px;
+      left: 50%;
+      border-left: 1px dashed rgba(91, 124, 255, .36);
+      z-index: -1;
+    }
+
+    .leaf.active,
+    .topic.active,
+    .root.active {
+      background: var(--leaf-active);
+    }
+
+    .chev {
+      flex: 0 0 auto;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+
+    .panel {
+      min-height: calc(100vh - 102px);
+      border-left: 1px solid var(--border);
+      background: var(--panel);
+      padding: 24px;
+      overflow: auto;
+      box-shadow: var(--shadow);
+    }
+
+    .panel h2 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .eyebrow {
+      color: var(--muted);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 750;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 20px 0;
+      padding: 4px;
+      border-radius: 8px;
+      background: #ece8dc;
+    }
+
+    .mode-switch button {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: transparent;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 720;
+      color: #49443d;
+      cursor: pointer;
+    }
+
+    .mode-switch button.active {
+      background: #ffffff;
+      color: #151515;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+    }
+
+    .content {
+      display: grid;
+      gap: 20px;
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 760;
+    }
+
+    .content p {
+      margin: 0 0 12px;
+      font-size: 16px;
+      line-height: 1.58;
+    }
+
+    .content ul {
+      margin: 0;
+      padding-left: 19px;
+    }
+
+    .content li {
+      margin: 0 0 9px;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .detail-card {
+      border: 1px solid #e6dfd2;
+      border-radius: 8px;
+      padding: 12px 13px;
+      background: #fbfaf6;
+    }
+
+    .detail-card strong {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+    }
+
+    .detail-card p {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .branch-note {
+      position: absolute;
+      left: 740px;
+      top: 22px;
+      width: 360px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .75);
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px solid rgba(222, 219, 208, .8);
+    }
+
+    .prompt {
+      padding: 14px;
+      border-radius: 8px;
+      background: #f3f0e8;
+      border: 1px solid #e4ded0;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .path-label {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 18px;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 1040px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .map-shell {
+        min-height: 640px;
+      }
+
+      .panel {
+        min-height: auto;
+        border-left: 0;
+        border-top: 1px solid var(--border);
+      }
+    }
+  .phone-reader{display:none}@media screen and (max-width:760px){body{background:var(--paper)}.app{display:none}.phone-reader{display:block;min-height:100vh;padding:16px 14px 34px;color:var(--ink);background:var(--paper)}.phone-top{position:sticky;top:0;z-index:10;margin:-16px -14px 14px;padding:18px 14px 14px;background:rgba(247,245,239,.96);border-bottom:1px solid var(--border);backdrop-filter:blur(12px)}.phone-kicker{margin:0 0 6px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:800}.phone-title{margin:0;font-size:27px;line-height:1.08;font-weight:800}.phone-subtitle{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.4}.phone-actions{display:flex;gap:8px;margin-top:12px;overflow:auto}.phone-chip{border:1px solid #d6cfc0;background:#fff;border-radius:999px;padding:8px 11px;font:inherit;font-size:13px;font-weight:750;color:#211f1b;text-decoration:none;white-space:nowrap}.phone-section{margin:14px 0}.phone-card,.phone-topic,.phone-bridge{border:1px solid var(--border);border-radius:8px;background:#fffdf8;box-shadow:0 6px 18px rgba(43,48,63,.08)}.phone-card{padding:13px;margin-bottom:10px}.phone-card h2,.phone-reader h3{margin:0 0 7px;font-size:16px;line-height:1.2}.phone-card p,.phone-topic p,.phone-bridge p{margin:0 0 10px;font-size:15px;line-height:1.55}.phone-card ul,.phone-topic ul{margin:0;padding-left:19px}.phone-card li,.phone-topic li{margin:0 0 7px;font-size:14px;line-height:1.45}.phone-topic{margin:10px 0;overflow:hidden}.phone-topic summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 13px;background:#dcedf8;font-size:17px;font-weight:800;line-height:1.2;cursor:pointer}.phone-topic summary::-webkit-details-marker{display:none}.phone-topic summary::after{content:'+';flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.62);font-weight:900}.phone-topic[open] summary::after{content:'-'} .phone-topic-body{padding:13px}.phone-source{margin:0 0 10px;color:var(--muted);font-size:12px;line-height:1.35}.phone-label{margin:14px 0 6px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:850}.phone-subtopic{border-left:4px solid #91d5c9;background:#f4fbf8;border-radius:7px;padding:10px 11px;margin:10px 0}.phone-subtopic h4{margin:0 0 6px;font-size:15px;line-height:1.25}.phone-bridge{position:relative;margin:12px 0;padding:12px 13px;background:#fff9d8;border-color:#dcc86d}.phone-bridge .phone-s{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;margin-right:6px;background:#fff1ab;border:1px solid #c2a13b;font-size:12px;font-weight:900}.phone-detail-grid{display:grid;gap:8px}.phone-detail{border:1px solid #e6dfd2;border-radius:8px;background:#fbfaf6;padding:10px}.phone-detail strong{display:block;margin-bottom:4px;font-size:13px}.phone-prompts{display:grid;gap:8px}.phone-prompt{border:1px solid #d8e4df;background:#f5faf8;border-radius:8px;padding:10px}.phone-prompt strong{display:block;margin-bottom:4px;font-size:13px}.phone-small-map{display:flex;gap:6px;align-items:center;overflow:auto;padding:4px 0 8px}.phone-bubble{flex:0 0 auto;max-width:220px;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:750;line-height:1.2;border:1px solid #cfc8ba}.phone-bubble.topic{background:#dcedf8}.phone-bubble.leaf{background:#dff4ef}.phone-bubble.synth{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff1ab;color:#5e4b00}.phone-reader .desktop-only-note{display:none}body.phone-show-desktop .app{display:grid}body.phone-show-desktop .phone-reader{display:none}}@media print{.phone-reader{display:none!important}}@media screen{body.reader-pdf .app{display:none!important}body.reader-pdf .phone-reader{display:block!important;max-width:760px;margin:0 auto}}@media print{body.reader-pdf{background:#fff!important}body.reader-pdf .app,body.reader-pdf .print-guide{display:none!important}body.reader-pdf .phone-reader{display:block!important;padding:18px 22px 26px;background:#fff!important;color:#111!important}body.reader-pdf .phone-top{position:static!important;margin:0 0 12px!important;padding:0 0 10px!important;background:#fff!important;border-bottom:1px solid #d8d3c8!important}body.reader-pdf .phone-title{font-size:24px!important}body.reader-pdf .phone-subtitle,body.reader-pdf .phone-actions{display:none!important}body.reader-pdf .phone-section{margin:10px 0!important}body.reader-pdf .phone-topic,body.reader-pdf .phone-card,body.reader-pdf .phone-bridge{break-inside:avoid;box-shadow:none!important}body.reader-pdf .phone-topic summary{font-size:15px!important;padding:10px 11px!important}body.reader-pdf .phone-topic summary::after{display:none!important}body.reader-pdf .phone-topic:not([open]) .phone-topic-body{display:block!important}body.reader-pdf .phone-topic-body{padding:10px 11px!important}body.reader-pdf .phone-card p,body.reader-pdf .phone-topic p,body.reader-pdf .phone-bridge p,body.reader-pdf .phone-card li,body.reader-pdf .phone-topic li{font-size:11.2px!important;line-height:1.42!important}body.reader-pdf .phone-label{font-size:9.8px!important;margin:8px 0 4px!important}body.reader-pdf .phone-subtopic{break-inside:avoid;margin:7px 0!important;padding:8px!important}body.reader-pdf .phone-subtopic h4{font-size:12.5px!important}body.reader-pdf .phone-detail,body.reader-pdf .phone-prompt{padding:7px!important}body.reader-pdf .phone-small-map{display:none!important}}@media print{body.reader-pdf .phone-bridge{margin:8px 0 11px 18px!important;padding:7px 0 7px 10px!important;background:#fff!important;border:0!important;border-left:3px solid #b7a24a!important;border-radius:0!important;box-shadow:none!important}body.reader-pdf .phone-bridge .phone-s{display:none!important}body.reader-pdf .phone-bridge h3{margin:0 0 4px!important;color:#6b5b13!important;font-size:10.6px!important;line-height:1.25!important;text-transform:uppercase;letter-spacing:.05em}body.reader-pdf .phone-bridge h3::before{content:'Bridge to next: ';font-weight:850}body.reader-pdf .phone-bridge p{margin:0 0 5px!important;color:#2b2924!important;font-style:italic}}.print-btn{margin-top:14px;border:1px solid #cbc4b6;background:#fff;border-radius:8px;padding:10px 13px;font:inherit;font-size:14px;font-weight:740;color:#24211d;cursor:pointer;box-shadow:0 5px 14px rgba(0,0,0,.07);white-space:nowrap}.print-btn:hover{background:#f8f6ef}.print-guide{display:none}@media print{@page{size:letter landscape;margin:.35in}body{background:#fff;color:#111}.app{display:none!important}.phone-reader{display:none!important}.print-guide{display:block!important;padding:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#111}.print-guide a{color:#111;text-decoration:none}.print-guide h1{font-size:24px;line-height:1.08;margin:0 0 6px}.print-guide h2{font-size:18px;margin:0 0 8px}.print-guide h3{font-size:13px;margin:0 0 5px}.print-guide p,.print-guide li{font-size:10.2px;line-height:1.38}.print-guide p{margin:0 0 6px}.print-guide ul{margin:0;padding-left:16px}.print-guide li{margin:0 0 4px}.packet-page{break-after:page;min-height:7.05in}.cover-page{display:grid;grid-template-rows:auto 1fr;gap:10px}.print-kicker{margin:0 0 4px;color:#6b665d;font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:850}.print-thesis{border:1px solid #d8d3c8;border-radius:8px;background:#fffaf0;padding:8px 10px;margin:6px 0 0}.print-thesis p{font-size:10.5px;line-height:1.35}.print-overview{display:grid;grid-template-columns:1.65in 1fr;gap:12px;align-items:stretch}.print-root-col{display:flex;align-items:center}.print-rows{display:grid;grid-template-rows:repeat(8,1fr);gap:5px}.print-map-row{display:grid;grid-template-columns:2.05in .18in 1fr .32in;gap:5px;align-items:center;min-height:.53in}.print-leaf-stack{display:grid;grid-template-columns:1fr 1fr;gap:4px}.print-arrow{font-size:12px;color:#6f6b63;text-align:center}.print-bubble{border:1px solid #bfc4d7;border-radius:8px;padding:6px 7px;min-height:.32in;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8.7px;line-height:1.16;font-weight:760;box-shadow:0 2px 5px rgba(0,0,0,.05);overflow-wrap:anywhere}.print-root-bubble{background:#c7c8ff;font-size:10.5px;line-height:1.12;min-height:1in}.print-topic-bubble{background:#dcedf8}.print-leaf-bubble{background:#dff4ef;font-size:8.1px;font-weight:720}.print-s-bubble{width:.28in;height:.28in;min-height:.28in;border-radius:50%;padding:0;background:#fff1ab;border-color:#c2a13b;font-size:9px;font-weight:900;justify-self:center}.print-section{break-before:page}.print-section-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid #d8d3c8;padding-bottom:6px;margin-bottom:8px}.print-path{color:#69645c;font-size:9.5px;line-height:1.3;margin:0}.print-back{font-size:9px;font-weight:800;color:#5d5433;border:1px solid #d8d3c8;border-radius:999px;padding:3px 7px;white-space:nowrap}.print-source{font-size:9.4px;color:#665f55;margin:0 0 7px}.print-two-col{display:grid;grid-template-columns:1fr 1.25fr;gap:9px;align-items:start}.print-box{border:1px solid #e0d9cc;border-radius:8px;background:#fffdf8;padding:8px;break-inside:avoid}.print-box.simple{background:#f5fbf8;border-color:#cddfd8}.print-box.discuss{background:#fff}.print-label{font-size:9px;color:#6a645c;text-transform:uppercase;letter-spacing:.08em;font-weight:850;margin:0 0 5px}.print-details{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.print-detail{border:1px solid #e0d9cc;border-radius:8px;background:#fbfaf6;padding:7px;break-inside:avoid}.print-detail strong{display:block;font-size:9.8px;margin-bottom:3px}.print-list-box{margin-top:7px}.print-node-section{break-inside:avoid;border-top:1px solid #ded8cd;padding-top:8px;margin-top:8px}.print-node-section h3{font-size:12.5px}.print-bridge{border-left:4px solid #b7a24a;padding:7px 0 7px 10px;margin:10px 0;background:#fffdf0;break-inside:avoid}.print-bridge h3{font-size:11.5px;color:#65550f}.print-prompts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:7px}.print-prompt{border:1px solid #d8e4df;border-radius:8px;background:#f8fcfa;padding:6px;break-inside:avoid}.print-prompt strong{display:block;font-size:9px;margin-bottom:2px}body.reader-pdf .print-guide{display:none!important}}</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>The Consequences of Ideas Map</h1>
+      <p class="subtitle">Based on 1 source: R. C. Sproul's book. Click a bubble to see a discussion and the simplest version.</p>
+    <button class="print-btn" id="printBtn" type="button">Printable study guide</button></header>
+
+    <main>
+      <section class="map-shell" aria-label="Mindmap">
+        <div class="map" id="map">
+          <svg id="lines" aria-hidden="true"></svg>
+          <div class="branch-note" id="branchNote">Click a head topic to open its smaller bubbles.</div>
+        </div>
+      </section>
+
+      <aside class="panel" aria-live="polite">
+        <div class="eyebrow" id="nodeType">Selected topic</div>
+        <h2 id="panelTitle">Ideas Have Consequences</h2>
+        <p class="path-label" id="panelPath">The Consequences of Ideas</p>
+
+        <div class="mode-switch" role="tablist" aria-label="Explanation mode">
+          <button id="discussBtn" class="active" type="button">Discuss source</button>
+          <button id="simpleBtn" type="button">Simplest version</button>
+        </div>
+
+        <div class="content" id="panelContent"></div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="printGuide" class="print-guide"></div><div id="phoneReader" class="phone-reader"></div><script>
+    const nodes = [
+      {
+        id: "root",
+        label: "The Consequences of Ideas",
+        kind: "root",
+        x: 60,
+        y: 330,
+        parent: null,
+        path: "The Consequences of Ideas",
+        discuss: [
+          "Sproul's book is not just a timeline of famous philosophers. It is an argument that ideas eventually become culture. What people believe about reality, God, truth, knowledge, and human nature changes how they build societies and understand themselves.",
+          "The book moves from ancient questions about ultimate reality to modern questions about skepticism, human autonomy, politics, existential freedom, science, and meaning. Sproul reads that story through a Christian philosophical lens."
+        ],
+        simple: [
+          "This book says: ideas are not harmless. What people believe in their heads eventually shapes the world they build with their hands.",
+          "The simplest question behind the whole book is: if people stop believing in God, truth, and moral order, what happens next?"
+        ],
+        bullets: ["Worldviews have roots.", "Philosophy shapes culture.", "Modern thought is partly a story of losing metaphysical confidence."]
+      },
+      {
+        id: "why",
+        label: "Why Philosophy Matters",
+        kind: "topic",
+        x: 370,
+        y: 76,
+        parent: "root",
+        path: "The Consequences of Ideas / Why Philosophy Matters",
+        discuss: [
+          "The introduction frames philosophy as the study of first principles. Sproul argues that people often inherit assumptions from culture without noticing them. Philosophy asks what those assumptions are and whether they are true.",
+          "He wants the reader to see that philosophy is not merely academic. Ideas can become laws, institutions, revolutions, moral habits, and even persecution."
+        ],
+        simple: [
+          "Philosophy is asking the deepest 'why' questions.",
+          "Sproul thinks those questions matter because bad answers do not stay in books. They can change lives, governments, and whole cultures."
+        ],
+        bullets: ["First principles", "Unexamined assumptions", "Culture-forming ideas"]
+      },
+      {
+        id: "ancient",
+        label: "Ancient Search for Reality",
+        kind: "topic",
+        x: 370,
+        y: 158,
+        parent: "root",
+        path: "The Consequences of Ideas / Ancient Search for Reality",
+        discuss: [
+          "The early Greek philosophers ask what reality is made of and what gives the world order. Sproul presents them as searching for unity behind diversity, permanence beneath change, and cosmos instead of chaos.",
+          "This section sets up a major tension: Heraclitus emphasizes change, while Parmenides emphasizes unchanging being. Later philosophers try to solve that tension."
+        ],
+        simple: [
+          "The first philosophers looked at the world and asked: what is the one deep thing behind everything?",
+          "Some thought everything changes. Others thought real truth must be unchanging. That fight shapes the rest of philosophy."
+        ],
+        bullets: ["Ultimate reality", "Unity and diversity", "Change versus being"]
+      },
+      {
+        id: "classical",
+        label: "Classical and Christian Synthesis",
+        kind: "topic",
+        x: 370,
+        y: 240,
+        parent: "root",
+        path: "The Consequences of Ideas / Classical and Christian Synthesis",
+        discuss: [
+          "This major branch covers Plato, Aristotle, Augustine, and Aquinas. Sproul treats them as thinkers who build large accounts of reality, knowledge, morality, and God.",
+          "Plato and Aristotle give the classical philosophical vocabulary. Augustine and Aquinas bring that vocabulary into Christian theology, especially around truth, creation, evil, grace, reason, and revelation."
+        ],
+        simple: [
+          "This part is about building a big worldview where truth, goodness, nature, reason, and God fit together.",
+          "Plato and Aristotle supply many of the tools. Augustine and Aquinas use those tools to explain Christianity."
+        ],
+        bullets: ["Forms and causes", "Grace and evil", "Reason and revelation"]
+      },
+      {
+        id: "modern-turn",
+        label: "Modern Turn to the Self",
+        kind: "topic",
+        x: 370,
+        y: 322,
+        parent: "root",
+        path: "The Consequences of Ideas / Modern Turn to the Self",
+        discuss: [
+          "Descartes marks a turning point because he begins the search for certainty inside the thinking subject. Instead of starting with an ordered world known by the mind, he starts with doubt and the self that doubts.",
+          "Sproul treats this as a major modern shift. The question becomes less 'what is reality?' and more 'how can I be certain from inside my own mind?'"
+        ],
+        simple: [
+          "Descartes changes the starting point. He begins with the self: I am thinking, so I know I exist.",
+          "That sounds small, but it moves philosophy inward. The self becomes the doorway to certainty."
+        ],
+        bullets: ["Doubt", "Certainty", "Subject-centered knowledge"]
+      },
+      {
+        id: "empiricism",
+        label: "Empiricism and Skepticism",
+        kind: "topic",
+        x: 370,
+        y: 404,
+        parent: "root",
+        path: "The Consequences of Ideas / Empiricism and Skepticism",
+        discuss: [
+          "Locke argues that knowledge begins with experience. Hume then presses empiricism hard enough that it becomes skeptical about causality, induction, miracles, and metaphysics.",
+          "For Sproul, Hume is important because his skepticism does not only threaten religion. It also destabilizes assumptions science depends on, especially cause and effect."
+        ],
+        simple: [
+          "Locke says the mind learns from experience.",
+          "Hume asks: if all we have is experience, can we really prove cause and effect? Sproul thinks that question shakes both religion and science."
+        ],
+        bullets: ["Experience", "Causality", "Limits of proof"]
+      },
+      {
+        id: "kant",
+        label: "Kantian Turning Point",
+        kind: "topic",
+        x: 370,
+        y: 486,
+        parent: "root",
+        path: "The Consequences of Ideas / Kantian Turning Point",
+        discuss: [
+          "Kant tries to answer Hume by arguing that the mind actively structures experience. We do not simply receive the world as it is; we know the world as it appears through categories of the mind.",
+          "Sproul sees Kant as a watershed. Kant rescues some kind of knowledge, but at the cost of limiting access to ultimate reality. This weakens classical metaphysics and natural theology."
+        ],
+        simple: [
+          "Kant says your mind helps shape how you experience the world.",
+          "Sproul thinks Kant solves one problem but creates another: if we only know appearances, how can we know ultimate reality or God through reason?"
+        ],
+        bullets: ["Mind structures experience", "Phenomena", "Loss of classical metaphysics"]
+      },
+      {
+        id: "modern-ideologies",
+        label: "Modern Ideologies and Existence",
+        kind: "topic",
+        x: 370,
+        y: 568,
+        parent: "root",
+        path: "The Consequences of Ideas / Modern Ideologies and Existence",
+        discuss: [
+          "After Kant, the book shifts toward history, society, the individual, and meaning. Marx explains human life through material conflict. Kierkegaard emphasizes personal existence before God. Nietzsche and Sartre explore what happens when God is rejected.",
+          "Sproul reads this branch as evidence that modern thought keeps trying to replace the older Christian and classical synthesis, but repeatedly runs into alienation, nihilism, or radical freedom without a stable moral order."
+        ],
+        simple: [
+          "Modern thinkers start asking: if the old religious worldview is gone, what should humans live for?",
+          "Marx looks to society and economics. Kierkegaard looks to faith. Nietzsche and Sartre look at a world without God."
+        ],
+        bullets: ["History", "Alienation", "Faith", "Nihilism", "Freedom"]
+      },
+      {
+        id: "naturalism",
+        label: "Naturalistic Thinkers",
+        kind: "topic",
+        x: 370,
+        y: 650,
+        parent: "root",
+        path: "The Consequences of Ideas / Naturalistic Thinkers",
+        discuss: [
+          "Darwin and Freud are not mainly included as technical philosophers. Sproul includes them because their theories affect philosophical views of humanity, religion, guilt, desire, design, and meaning.",
+          "The important distinction is nature versus naturalism. Sproul is not against studying nature. He is against reducing all reality to nature alone."
+        ],
+        simple: [
+          "Darwin and Freud matter because they changed how people explain human beings.",
+          "Sproul's concern is this: studying nature is good, but saying nature is all there is changes everything."
+        ],
+        bullets: ["Human origins", "Unconscious motives", "Nature versus naturalism"]
+      },
+      {
+        id: "ideas-culture",
+        label: "Ideas Shape Civilizations",
+        kind: "leaf",
+        x: 740,
+        y: 34,
+        parent: "why",
+        path: "Why Philosophy Matters / Ideas Shape Civilizations",
+        discuss: [
+          "Sproul opens with stories that show philosophy can be dismissed in one society and feared in another. His point is that ruling powers understand ideas can be dangerous because they form people's deepest loyalties.",
+          "In the larger book, this explains why each philosopher matters. They are not museum pieces. Their ideas create later habits of thought."
+        ],
+        simple: [
+          "Ideas are seeds. At first they look small, but later they grow into culture, politics, schools, laws, and moral instincts.",
+          "That is why Sproul thinks philosophy is worth learning even if you never become a philosopher."
+        ],
+        bullets: ["Ideas create habits.", "Habits create institutions.", "Institutions shape lives."]
+      },
+      {
+        id: "first-principles",
+        label: "First Principles",
+        kind: "leaf",
+        x: 740,
+        y: 102,
+        parent: "why",
+        path: "Why Philosophy Matters / First Principles",
+        discuss: [
+          "First principles are the basic beliefs underneath other beliefs. They answer questions like what is real, what counts as truth, what humans are, and what morality means.",
+          "Sproul wants readers to notice these roots because people often argue about surface issues while sharing or hiding deeper assumptions."
+        ],
+        simple: [
+          "A first principle is a bottom belief. It is the thing your other beliefs stand on.",
+          "For example: if someone believes there is no God, that changes how they think about morality, purpose, and human identity."
+        ],
+        bullets: ["Bottom beliefs", "Hidden assumptions", "Worldview roots"]
+      },
+      {
+        id: "ultimate-reality",
+        label: "Quest for Ultimate Reality",
+        kind: "leaf",
+        x: 740,
+        y: 176,
+        parent: "ancient",
+        path: "Ancient Search for Reality / Quest for Ultimate Reality",
+        discuss: [
+          "The pre-Socratics search for the basic reality behind everything. Some name physical elements like water or air. Others move toward more abstract principles such as number, being, or mind.",
+          "Sproul presents this as philosophy's birth: the move from mythic explanation toward rational inquiry about the structure of reality."
+        ],
+        simple: [
+          "They were asking: what is everything really made of?",
+          "Their answers sound strange now, but the question is still huge: what is the deepest explanation of the world?"
+        ],
+        bullets: ["Thales: water", "Pythagoras: number", "Anaxagoras: mind"]
+      },
+      {
+        id: "change-being",
+        label: "Change Versus Being",
+        kind: "leaf",
+        x: 740,
+        y: 244,
+        parent: "ancient",
+        path: "Ancient Search for Reality / Change Versus Being",
+        discuss: [
+          "Heraclitus emphasizes flux: the world is always changing. Parmenides emphasizes being: real reality cannot simply become what it is not. This creates a philosophical crisis about how change and permanence can both be real.",
+          "Plato and Aristotle are both, in different ways, attempts to answer this problem."
+        ],
+        simple: [
+          "One thinker says everything changes. Another says real truth must not change.",
+          "The rest of ancient philosophy is partly trying to explain how the world can have both movement and stability."
+        ],
+        bullets: ["Heraclitus: flux", "Parmenides: being", "Zeno: paradoxes of motion"]
+      },
+      {
+        id: "plato-forms",
+        label: "Plato's Forms",
+        kind: "leaf",
+        x: 740,
+        y: 316,
+        parent: "classical",
+        path: "Classical and Christian Synthesis / Plato's Forms",
+        discuss: [
+          "Plato argues that changing particular things are intelligible because they participate in stable, perfect forms. A beautiful object can fade, but beauty itself does not.",
+          "For Sproul, Plato matters because he defends truth and virtue against skepticism and relativism."
+        ],
+        simple: [
+          "Plato says the things we see are copies or shadows of deeper perfect realities.",
+          "A good action points to Goodness itself. A beautiful thing points to Beauty itself."
+        ],
+        bullets: ["Forms", "Truth above opinion", "Goodness as ultimate ideal"]
+      },
+      {
+        id: "aristotle-causes",
+        label: "Aristotle's Causes",
+        kind: "leaf",
+        x: 740,
+        y: 384,
+        parent: "classical",
+        path: "Classical and Christian Synthesis / Aristotle's Causes",
+        discuss: [
+          "Aristotle grounds form in the concrete world and explains things through causes: what something is made of, its form, what brings it about, and its purpose.",
+          "Sproul emphasizes Aristotle's influence on later theology, especially through the ideas of substance, purpose, and the unmoved mover."
+        ],
+        simple: [
+          "Aristotle says to understand a thing, ask what it is made of, what shape or nature it has, what made it, and what it is for.",
+          "That last question, purpose, becomes very important for theology."
+        ],
+        bullets: ["Material cause", "Formal cause", "Efficient cause", "Final cause"]
+      },
+      {
+        id: "aquinas-bridge",
+        label: "Aquinas: Reason and Revelation",
+        kind: "leaf",
+        x: 740,
+        y: 452,
+        parent: "classical",
+        path: "Classical and Christian Synthesis / Aquinas: Reason and Revelation",
+        discuss: [
+          "Aquinas represents the high point of medieval synthesis in Sproul's account. Reason can know real things about nature and even about God, while revelation gives truths reason could not reach by itself.",
+          "Sproul values Aquinas because he models how faith and reason can work together instead of being treated as enemies."
+        ],
+        simple: [
+          "Aquinas says reason and faith are friends when both are used rightly.",
+          "Reason studies the world God made. Revelation tells us what God has specially made known."
+        ],
+        bullets: ["Natural theology", "Natural law", "Creation", "Necessary being"]
+      },
+      {
+        id: "descartes-certainty",
+        label: "Descartes and Certainty",
+        kind: "leaf",
+        x: 740,
+        y: 526,
+        parent: "modern-turn",
+        path: "Modern Turn to the Self / Descartes and Certainty",
+        discuss: [
+          "Descartes tries to defeat skepticism by doubting whatever can be doubted. He lands on the certainty of the thinking self. From there he attempts to rebuild knowledge.",
+          "Sproul presents this as a decisive inward turn. The self becomes the foundation from which certainty is reconstructed."
+        ],
+        simple: [
+          "Descartes says: I can doubt many things, but I cannot doubt that I am thinking.",
+          "That makes the self the starting point for knowledge."
+        ],
+        bullets: ["Methodic doubt", "Thinking self", "Mind-body problem"]
+      },
+      {
+        id: "locke-hume",
+        label: "Locke to Hume",
+        kind: "leaf",
+        x: 740,
+        y: 594,
+        parent: "empiricism",
+        path: "Empiricism and Skepticism / Locke to Hume",
+        discuss: [
+          "Locke says the mind begins like a blank slate and receives ideas through experience. Hume radicalizes the empirical approach by asking whether experience can justify ideas like causation or miracle.",
+          "This is one of the book's main pressure points: a method meant to secure knowledge ends up producing skepticism."
+        ],
+        simple: [
+          "Locke says knowledge comes through experience.",
+          "Hume asks: then how do we know cause and effect are real, not just habits of expectation?"
+        ],
+        bullets: ["Blank slate", "Experience", "Causality problem", "Skepticism"]
+      },
+      {
+        id: "kant-limit",
+        label: "Limits of Knowing",
+        kind: "leaf",
+        x: 740,
+        y: 662,
+        parent: "kant",
+        path: "Kantian Turning Point / Limits of Knowing",
+        discuss: [
+          "Kant says the mind contributes categories that make experience possible. This helps answer Hume, but it means we know reality as it appears to us, not reality in itself.",
+          "Sproul thinks this damages confidence in natural theology because reason is no longer trusted to reach God or ultimate reality directly."
+        ],
+        simple: [
+          "Kant says we see the world through the mind's built-in lenses.",
+          "Sproul worries that this traps us behind the lenses."
+        ],
+        bullets: ["Categories", "Appearances", "Thing-in-itself", "Natural theology weakened"]
+      },
+      {
+        id: "marx-materialism",
+        label: "Marx: History and Materialism",
+        kind: "leaf",
+        x: 1080,
+        y: 420,
+        parent: "modern-ideologies",
+        path: "Modern Ideologies and Existence / Marx: History and Materialism",
+        discuss: [
+          "Marx takes Hegel's historical dialectic and turns it into material conflict. History is driven by class struggle, production, ownership, and economic power.",
+          "Sproul treats Marx as utopian because Marx promises liberation through the abolition of private ownership, but Sproul argues the historical results were disastrous."
+        ],
+        simple: [
+          "Marx says economics is the engine of history.",
+          "Sproul says this worldview tries to save people through politics and economics, but it fails because it misunderstands human nature."
+        ],
+        bullets: ["Class struggle", "Alienation", "Means of production", "Utopian promise"]
+      },
+      {
+        id: "kierkegaard-faith",
+        label: "Kierkegaard: Individual Before God",
+        kind: "leaf",
+        x: 1080,
+        y: 488,
+        parent: "modern-ideologies",
+        path: "Modern Ideologies and Existence / Kierkegaard: Individual Before God",
+        discuss: [
+          "Kierkegaard reacts against abstract systems. He emphasizes the individual, decision, passion, and personal existence before God.",
+          "Sproul sees him as a root of existentialism and also as influential in later theology, especially the idea that truth is not merely an object to inspect but something that confronts the person."
+        ],
+        simple: [
+          "Kierkegaard says faith is not just knowing correct ideas.",
+          "It is standing personally before God and making a real-life commitment."
+        ],
+        bullets: ["Aesthetic life", "Ethical life", "Religious life", "Subjectivity"]
+      },
+      {
+        id: "nietzsche-nihilism",
+        label: "Nietzsche: Death of God",
+        kind: "leaf",
+        x: 1080,
+        y: 556,
+        parent: "modern-ideologies",
+        path: "Modern Ideologies and Existence / Nietzsche: Death of God",
+        discuss: [
+          "Nietzsche argues that the death of God destroys the old foundation for morality. Sproul thinks Nietzsche understands the consequence of atheism more clearly than softer secular thinkers do.",
+          "For Sproul, Nietzsche shows that if God is denied, morality cannot simply continue unchanged. The result tends toward nihilism or the attempt to create values by power."
+        ],
+        simple: [
+          "Nietzsche says: if God is gone, the old moral world collapses too.",
+          "Sproul thinks Nietzsche is frightening because he sees the cost clearly."
+        ],
+        bullets: ["Death of God", "Nihilism", "Will to power", "Created values"]
+      },
+      {
+        id: "sartre-freedom",
+        label: "Sartre: Radical Freedom",
+        kind: "leaf",
+        x: 1080,
+        y: 624,
+        parent: "modern-ideologies",
+        path: "Modern Ideologies and Existence / Sartre: Radical Freedom",
+        discuss: [
+          "Sartre's atheistic existentialism says existence precedes essence. Humans are not given a fixed nature or purpose by God; they must define themselves through choice.",
+          "Sproul sees this as both dramatic and unstable. Freedom becomes enormous, but so do anxiety, guilt, and meaninglessness."
+        ],
+        simple: [
+          "Sartre says there is no God-given script for your life.",
+          "You choose who you become, but that freedom is heavy and scary."
+        ],
+        bullets: ["Existence before essence", "Anguish", "Bad faith", "Self-definition"]
+      },
+      {
+        id: "darwin-freud",
+        label: "Darwin and Freud",
+        kind: "leaf",
+        x: 1080,
+        y: 694,
+        parent: "naturalism",
+        path: "Naturalistic Thinkers / Darwin and Freud",
+        discuss: [
+          "Darwin changes the debate about origins, design, and humanity's place in nature. Freud changes the debate about guilt, desire, religion, and hidden motivation.",
+          "Sproul's concern is not simply with biological or psychological study. His concern is when these theories are used to support a naturalistic worldview where God becomes unnecessary or unwanted."
+        ],
+        simple: [
+          "Darwin affects how people think about where humans came from.",
+          "Freud affects how people think about why humans believe, desire, and feel guilty. Sproul thinks both can be used to push God out of the picture."
+        ],
+        bullets: ["Origins", "Design", "Unconscious", "Guilt", "Religion explained away"]
+      },
+      {
+        id: "gilson",
+        label: "Gilson's Choice",
+        kind: "leaf",
+        x: 1080,
+        y: 762,
+        parent: "naturalism",
+        path: "Naturalistic Thinkers / Gilson's Choice",
+        discuss: [
+          "The conclusion calls for a recovery of classical synthesis. Sproul follows Etienne Gilson in arguing that modern thought needs a bridge between nature, reason, theology, and revelation.",
+          "The goal is not to reject science but to reject naturalism. Nature can be studied as real and meaningful because it is created and sustained by God."
+        ],
+        simple: [
+          "Sproul's answer is: do not choose between thinking and faith.",
+          "Recover a worldview where nature is real, science matters, reason works, and everything is still lived before God."
+        ],
+        bullets: ["Recover synthesis", "Nature without naturalism", "Reason with revelation", "Coram Deo"]
+      }
+    ];
+
+    const map = document.getElementById("map");
+    const lines = document.getElementById("lines");
+    const panelTitle = document.getElementById("panelTitle");
+    const panelPath = document.getElementById("panelPath");
+    const panelContent = document.getElementById("panelContent");
+    const nodeType = document.getElementById("nodeType");
+    const discussBtn = document.getElementById("discussBtn");
+    const simpleBtn = document.getElementById("simpleBtn");
+    const branchNote = document.getElementById("branchNote");
+
+    let activeId = "root";
+    let mode = "discuss";
+
+    const synthesisLinks = [
+      {
+        id: "why-ancient",
+        label: "From First Principles to First Philosophers",
+        kind: "synthesis",
+        x: 720,
+        y: 118,
+        path: "Synthesis / Why Philosophy Matters to Ancient Search for Reality",
+        discuss: [
+          "Sproul opens by arguing that philosophy matters because it deals with first principles. The next natural move is to show where Western philosophy first began asking those questions in a disciplined way: among the pre-Socratic philosophers.",
+          "The bridge is simple but important. If ideas shape culture, then the first question is what ideas stand underneath all the others. The early philosophers search for the basic reality, order, or principle that explains the changing world.",
+          "This transition turns philosophy from a general warning into a concrete historical project. Sproul moves from 'ideas have consequences' to 'here are the first major attempts to name ultimate reality.'"
+        ],
+        simple: [
+          "Sproul first says deep ideas matter.",
+          "Then he shows the first philosophers asking the deepest idea-question: what is reality really made of?"
+        ],
+        bullets: ["First principles become historical inquiry", "Ancient philosophy starts with ultimate reality", "The book's timeline begins with the search for order"],
+        details: [
+          { label: "Bridge question", text: "If philosophy asks about foundations, what foundation did the first philosophers look for?" },
+          { label: "Movement", text: "From why philosophy matters to the earliest search for monarchy, unity, and cosmos." },
+          { label: "Learning anchor", text: "The first philosophers are not random names; they launch the book's whole search for foundations." }
+        ]
+      },
+      {
+        id: "ancient-classical",
+        label: "From Ancient Tensions to Classical Synthesis",
+        kind: "synthesis",
+        x: 720,
+        y: 200,
+        path: "Synthesis / Ancient Search for Reality to Classical and Christian Synthesis",
+        discuss: [
+          "The pre-Socratics create the central problems: unity and diversity, permanence and change, being and becoming. Plato and Aristotle matter because they offer much more powerful syntheses of these tensions.",
+          "Plato answers instability by appealing to eternal forms. Aristotle brings form, purpose, causality, and substance into the concrete world. Together they give Western thought the vocabulary for truth, reality, knowledge, and moral order.",
+          "This bridge matters because Sproul's later Christian thinkers do not start from nothing. Augustine and Aquinas inherit the classical questions and then reinterpret them through Christian theology."
+        ],
+        simple: [
+          "The early philosophers raise the big problems.",
+          "Plato and Aristotle build stronger systems to answer those problems, and later Christian thinkers use those tools."
+        ],
+        bullets: ["Pre-Socratics raise tensions", "Plato and Aristotle synthesize", "Christian philosophy inherits classical tools"],
+        details: [
+          { label: "Ancient problem", text: "How can reality have both change and stability?" },
+          { label: "Classical answer", text: "Plato emphasizes forms; Aristotle emphasizes substances, causes, and purposes." },
+          { label: "Why it matters", text: "Augustine and Aquinas later use this classical inheritance to articulate Christian thought." }
+        ]
+      },
+      {
+        id: "classical-modern",
+        label: "From Ordered Reality to the Thinking Self",
+        kind: "synthesis",
+        x: 720,
+        y: 282,
+        path: "Synthesis / Classical and Christian Synthesis to Modern Turn to the Self",
+        discuss: [
+          "The classical and Christian synthesis assumes that reality is ordered and that reason can know something true about that order. Descartes changes the starting point by searching for certainty inside the thinking subject.",
+          "This is one of the book's major shifts. The question moves from 'what is the structure of reality?' toward 'how can I, as a thinking self, be certain?' That inward turn gives modern philosophy its new shape.",
+          "Sproul sees this as consequential because once the self becomes the foundation of certainty, philosophy must work its way back out to the world, to God, and to other minds."
+        ],
+        simple: [
+          "The older synthesis starts with an ordered world.",
+          "Descartes starts with the self that thinks and doubts. That changes the direction of philosophy."
+        ],
+        bullets: ["Older thought begins with ordered reality", "Descartes begins with the thinking self", "Modern philosophy becomes more inward"],
+        details: [
+          { label: "Before", text: "Reality, form, purpose, God, and reason belong together in a broad synthesis." },
+          { label: "After", text: "The self's certainty becomes the new starting point." },
+          { label: "Consequence", text: "Modern thought becomes preoccupied with knowledge, subjectivity, and certainty." }
+        ]
+      },
+      {
+        id: "modern-empiricism",
+        label: "From Rational Certainty to Experience",
+        kind: "synthesis",
+        x: 720,
+        y: 364,
+        path: "Synthesis / Modern Turn to the Self to Empiricism and Skepticism",
+        discuss: [
+          "Descartes looks for certainty through reason and the thinking self. Locke and Hume shift the pressure toward experience: what can the mind know if knowledge comes through impressions, sensation, and reflection?",
+          "The bridge is a debate over the source of knowledge. Rationalism trusts clear and distinct reason; empiricism asks what experience can actually supply. Hume then presses empiricism so hard that causality, induction, miracles, and metaphysics become unstable.",
+          "Sproul uses this movement to show how a modern attempt to secure knowledge can end in skepticism. The search for certainty does not simply solve the problem; it creates new cracks."
+        ],
+        simple: [
+          "Descartes trusts reason as the path to certainty.",
+          "Locke and Hume ask what we can know from experience, and Hume pushes that question into skepticism."
+        ],
+        bullets: ["Rationalism to empiricism", "Knowledge source becomes the issue", "Hume exposes skeptical consequences"],
+        details: [
+          { label: "Descartes", text: "Begins with the thinking self and rational certainty." },
+          { label: "Locke", text: "Begins with experience and the mind receiving ideas." },
+          { label: "Hume", text: "Shows how experience alone struggles to justify causality and metaphysics." }
+        ]
+      },
+      {
+        id: "empiricism-kant",
+        label: "Hume Awakens Kant",
+        kind: "synthesis",
+        x: 720,
+        y: 446,
+        path: "Synthesis / Empiricism and Skepticism to Kantian Turning Point",
+        discuss: [
+          "Sproul treats Hume as the thinker who drives empiricism into a crisis. If causality and induction cannot be rationally grounded by experience alone, then both science and religion face a serious epistemological problem.",
+          "Kant enters as the attempted rescue. He argues that the mind is not a passive receiver of impressions; it actively structures experience through categories. This gives knowledge a new basis, but it also limits what theoretical reason can claim about ultimate reality.",
+          "This bridge is one of the most important in the map. Hume creates the skeptical crisis; Kant responds by changing the entire framework of modern philosophy."
+        ],
+        simple: [
+          "Hume creates a problem: experience alone cannot prove as much as we think.",
+          "Kant tries to solve it by saying the mind helps organize experience."
+        ],
+        bullets: ["Hume creates skeptical crisis", "Kant tries to rescue knowledge", "The rescue limits access to ultimate reality"],
+        details: [
+          { label: "Pressure point", text: "Cause and effect become hard to justify on strict empiricism." },
+          { label: "Kant's move", text: "The mind contributes categories that make experience intelligible." },
+          { label: "Sproul's concern", text: "Kant weakens confidence in classical metaphysics and natural theology." }
+        ]
+      },
+      {
+        id: "kant-ideologies",
+        label: "After Kant: History, Society, Existence",
+        kind: "synthesis",
+        x: 720,
+        y: 528,
+        path: "Synthesis / Kantian Turning Point to Modern Ideologies and Existence",
+        discuss: [
+          "After Kant, Sproul sees philosophy turning away from confident metaphysics and toward history, society, anthropology, and existence. If reason cannot easily reach ultimate reality, thinkers search for meaning in other places.",
+          "Marx looks to material history and class struggle. Kierkegaard looks to the individual before God. Nietzsche faces the death of God and the threat of nihilism. Sartre turns atheism into radical freedom and self-definition.",
+          "The bridge is that Kant's limits on metaphysics open the door to new modern projects. These projects try to explain or save human life through history, faith, power, freedom, or social transformation."
+        ],
+        simple: [
+          "After Kant, philosophy becomes less confident about knowing ultimate reality.",
+          "So later thinkers look to history, society, faith, power, and freedom for meaning."
+        ],
+        bullets: ["Kant limits metaphysics", "Post-Kantian thought turns to human life", "Modern ideologies search for substitute foundations"],
+        details: [
+          { label: "Marx", text: "Meaning and liberation are framed through material history." },
+          { label: "Kierkegaard", text: "Truth becomes existential and personal before God." },
+          { label: "Nietzsche and Sartre", text: "The loss of God becomes nihilism, power, freedom, and self-creation." }
+        ]
+      },
+      {
+        id: "ideologies-naturalism",
+        label: "From Existential Crisis to Naturalistic Explanation",
+        kind: "synthesis",
+        x: 720,
+        y: 610,
+        path: "Synthesis / Modern Ideologies and Existence to Naturalistic Thinkers",
+        discuss: [
+          "The existential thinkers ask what human beings are to do after the older God-centered order is fractured or rejected. Darwin and Freud then intensify the modern crisis by offering powerful natural explanations of human origin, desire, guilt, and religion.",
+          "Sproul includes Darwin and Freud because their influence reaches beyond science. Their ideas affect how people imagine human nature, purpose, moral responsibility, and whether religion is truth or merely projection, adaptation, or psychological need.",
+          "The bridge is that modern meaning-crisis meets modern reduction. Nietzsche and Sartre ask how to live without God; Darwin and Freud become part of the intellectual environment in which many people think God is unnecessary to explain humanity."
+        ],
+        simple: [
+          "Modern existential thinkers ask how to live without the old religious order.",
+          "Darwin and Freud add natural explanations that make many people think God is no longer needed to explain humans."
+        ],
+        bullets: ["Existential crisis meets natural explanation", "Darwin reshapes origins and design", "Freud reshapes guilt, desire, and religion"],
+        details: [
+          { label: "Darwin's effect", text: "Human origin and design can be interpreted through natural development." },
+          { label: "Freud's effect", text: "Religion and guilt can be interpreted psychologically." },
+          { label: "Sproul's critique", text: "Natural explanation can become naturalism, the claim that nature is all there is." }
+        ]
+      }
+    ];
+
+    const longDetails = {
+      "ideas-culture": [
+        { label: "What Sproul is doing", text: "He is training the reader to look beneath events. Wars, revolutions, laws, and moral habits are not random. They usually grow out of ideas about truth, God, humanity, and authority." },
+        { label: "Why this matters", text: "If ideas form culture, then learning philosophy is not trivia. It becomes a way to understand why societies praise some things, punish others, and call certain actions normal." },
+        { label: "Simple example", text: "If a culture believes humans are made in God's image, it will reason about dignity differently than a culture that sees humans as only biological accidents or economic units." }
+      ],
+      "first-principles": [
+        { label: "Meaning", text: "First principles are the deep starting beliefs people use before they argue about anything else. They often operate quietly in the background." },
+        { label: "In this book", text: "Sproul keeps returning to questions of being, knowledge, God, morality, and human nature because those questions decide what later arguments can even mean." },
+        { label: "How to use this bubble", text: "When reading any chapter, ask: what is this thinker assuming at the bottom? Is reality material, spiritual, personal, impersonal, ordered, chaotic, knowable, or unknowable?" }
+      ],
+      "ultimate-reality": [
+        { label: "Meaning", text: "The first philosophers wanted to know what stands underneath ordinary experience. Their answers are early attempts to find one organizing explanation for the many things we see." },
+        { label: "Details worth keeping", text: "Thales points to water, Anaximenes to air, Pythagoras to number, Heraclitus to fire and flux, Parmenides to being, and Anaxagoras to mind." },
+        { label: "Why Sproul cares", text: "He sees the birth of philosophy here: humans are no longer only telling stories about the world; they are asking what must be true for the world to make sense." }
+      ],
+      "change-being": [
+        { label: "The conflict", text: "Heraclitus stresses becoming: everything is moving, changing, and flowing. Parmenides stresses being: real reality cannot be unstable or self-contradictory." },
+        { label: "Why it matters later", text: "Plato tries to protect stable truth through the forms. Aristotle tries to explain change through substance, form, matter, potentiality, and actuality." },
+        { label: "Simplest anchor", text: "A tree changes from seed to full tree, but it is not pure chaos. Philosophy has to explain both the changing and the stable part." }
+      ],
+      "plato-forms": [
+        { label: "Main idea", text: "Plato thinks visible things are unstable, but truth needs stability. Forms are perfect realities like Beauty, Justice, Goodness, and Equality that particular things imitate or participate in." },
+        { label: "Against relativism", text: "If Sophists reduce truth and justice to opinion or power, Plato answers that goodness is not invented by the crowd. It has a real standard above us." },
+        { label: "Why Sproul includes it", text: "Plato gives later Western thought a way to speak about invisible realities, moral standards, universals, and the difference between appearance and truth." }
+      ],
+      "aristotle-causes": [
+        { label: "Four causes", text: "Aristotle explains a thing by its material, form, maker, and purpose. A statue is marble, shaped as a figure, made by a sculptor, for display or honor." },
+        { label: "Difference from Plato", text: "Aristotle does not put form in a separate heavenly realm in the same way. He looks for form and purpose within actual things." },
+        { label: "Why it matters for theology", text: "Purpose, causality, substance, and the unmoved mover become important tools for later Christian thinkers, especially Aquinas." }
+      ],
+      "aquinas-bridge": [
+        { label: "The bridge", text: "Aquinas argues that reason can truly know the created world and can know some truths about God, while Scripture gives truths that reason could never discover alone." },
+        { label: "Natural theology", text: "Sproul especially values Aquinas's confidence that creation points beyond itself. The world is not God, but it can reveal real things about God." },
+        { label: "Why this is central", text: "The conclusion of the book wants something like this synthesis back: nature without naturalism, reason without unbelief, faith without anti-intellectualism." }
+      ],
+      "descartes-certainty": [
+        { label: "Method", text: "Descartes doubts everything he can doubt in order to find one indubitable starting point. He finds it in the thinking self: if I doubt, I must exist as the one doubting." },
+        { label: "Consequence", text: "Knowledge becomes centered on the subject. The modern question becomes: how can the mind get certainty about the world outside itself?" },
+        { label: "Problem that follows", text: "The mind-body problem becomes sharper. If mind and body are distinct substances, how do they interact?" }
+      ],
+      "locke-hume": [
+        { label: "Locke", text: "Locke says the mind begins without innate ideas and receives knowledge through experience. This supports both an empirical theory of knowledge and a political vision of rights, consent, and law." },
+        { label: "Hume", text: "Hume asks whether experience can justify cause and effect. We see one event followed by another, but do we ever see necessary connection itself?" },
+        { label: "Sproul's pressure point", text: "If Hume is right, skepticism threatens not only miracles and theology but also science, because science assumes reliable causation and induction." }
+      ],
+      "kant-limit": [
+        { label: "Kant's answer", text: "Kant says the mind is not passive. It contributes categories that organize experience, making knowledge possible." },
+        { label: "The cost", text: "We know phenomena, reality as it appears to us through the mind's structures. We do not know the noumenal thing-in-itself directly." },
+        { label: "Sproul's critique", text: "This limits reason's access to ultimate reality and weakens classical natural theology. God becomes harder to discuss as an object of theoretical knowledge." }
+      ],
+      "marx-materialism": [
+        { label: "Historical engine", text: "Marx turns Hegel's dialectic into class struggle. History moves through conflict between economic groups, especially owners and workers." },
+        { label: "Human problem", text: "Alienation is explained through labor and property. People become estranged from their work, from one another, and from themselves under capitalism." },
+        { label: "Sproul's critique", text: "Sproul calls Marx utopian because Marx promises a classless liberation through economic restructuring, but Sproul thinks this misreads sin and human nature." }
+      ],
+      "kierkegaard-faith": [
+        { label: "Against systems", text: "Kierkegaard resists philosophy that turns life into a detached system. He wants to recover the living individual who must choose, suffer, believe, and stand before God." },
+        { label: "Stages", text: "The aesthetic life seeks pleasure, the ethical life seeks duty, and the religious life requires faith before God." },
+        { label: "Why Sproul cares", text: "Kierkegaard becomes a root of existential thought and later theology because he treats truth as something that confronts the whole person." }
+      ],
+      "nietzsche-nihilism": [
+        { label: "Death of God", text: "Nietzsche does not merely say people stopped believing in God. He sees that Western morality depended on God more than many modern people admitted." },
+        { label: "Nihilism", text: "If the old foundation is gone, values can start to look invented rather than discovered. This creates the danger that nothing is truly good, evil, meaningful, or binding." },
+        { label: "Sproul's point", text: "Sproul thinks Nietzsche is more honest than comfortable secular humanism because Nietzsche sees the terrifying consequence of removing God from the worldview." }
+      ],
+      "sartre-freedom": [
+        { label: "Existence before essence", text: "Sartre says humans are not born with a God-given nature or purpose. First we exist, then we define ourselves by choices." },
+        { label: "Freedom and anxiety", text: "This makes human freedom enormous. But it also produces anguish because there is no higher script to hide behind." },
+        { label: "Bad faith", text: "Bad faith happens when people pretend they are not free or pretend their role, past, or social position fully determines them." }
+      ],
+      "darwin-freud": [
+        { label: "Darwin", text: "Darwin changes how people imagine origin, design, human uniqueness, and nature. The philosophical impact is larger than biology alone." },
+        { label: "Freud", text: "Freud explains religion, guilt, desire, and behavior through unconscious drives and psychological need. This gives modern people a way to explain belief without treating it as true." },
+        { label: "Sproul's distinction", text: "Sproul is not rejecting the study of nature or psychology. He is rejecting naturalism: the claim that nature is all there is." }
+      ],
+      "gilson": [
+        { label: "The choice", text: "Sproul follows Gilson in calling for a reconstructed classical synthesis. The aim is to reconnect nature, reason, theology, and revelation." },
+        { label: "Not anti-science", text: "The point is not to flee from nature. It is to study nature as created reality rather than treating nature as self-sufficient ultimate reality." },
+        { label: "Final vision", text: "The book ends with coram Deo: all of life lived before the face of God, under his authority, and to his glory." }
+      ]
+    };
+
+    const discussionExpansions = {
+      "root": [
+        "The map is organized around the book's main movement: Western thought begins by asking what reality is, builds classical and Christian accounts of reality, then moves into modern questions of certainty, skepticism, history, existence, and naturalism.",
+        "Sproul's own judgment is visible throughout. He thinks the loss of God, metaphysics, and natural theology does not make thought more neutral. It creates new pressures that appear in politics, ethics, psychology, and culture."
+      ],
+      "why": [
+        "This head topic explains the purpose of the whole book. Philosophy matters because it identifies the assumptions people usually live by without naming.",
+        "Sproul wants philosophy to become a diagnostic tool. When a culture changes, he wants us to ask what ideas made the change plausible before it became normal."
+      ],
+      "ancient": [
+        "This head topic shows philosophy at its beginning. The first philosophers are trying to replace scattered explanation with a deeper account of order.",
+        "The details can look remote, but the basic question is still alive: is reality finally chaotic, material, mathematical, mental, personal, or grounded in being?"
+      ],
+      "classical": [
+        "This head topic is the constructive center of the book. Plato, Aristotle, Augustine, and Aquinas give Sproul the vocabulary for objective truth, purpose, God, creation, reason, revelation, and moral order.",
+        "The movement from Greece to Christian theology matters because Christianity does not arrive, in Sproul's telling, as anti-thought. It answers and transforms the deepest ancient questions."
+      ],
+      "modern-turn": [
+        "This head topic marks a change in starting point. Descartes wants certainty, but he searches for it by turning inward to the thinking self.",
+        "Sproul sees this as one of the beginnings of modern anxiety. Once knowledge starts inside the subject, philosophy must explain how the subject can confidently know the world, other minds, and God."
+      ],
+      "empiricism": [
+        "This head topic follows the attempt to ground knowledge in experience. Locke makes experience central, while Hume shows how severe the limits of that approach can become.",
+        "Sproul's important point is that skepticism spreads. It may begin by challenging theology, but it can also challenge science, causality, and ordinary confidence in the world's order."
+      ],
+      "kant": [
+        "This head topic is a major hinge in Sproul's reading of history. Kant tries to solve the crisis created by Hume, but his solution changes the boundaries of what reason can claim.",
+        "After Kant, Sproul thinks philosophy loses much of its older confidence in metaphysics. Later thinkers turn more heavily toward history, society, anthropology, psychology, and personal existence."
+      ],
+      "modern-ideologies": [
+        "This head topic follows the post-Kantian search for meaning. Marx looks to material history, Kierkegaard to personal faith, Nietzsche to the death of God, and Sartre to radical freedom.",
+        "Sproul reads these thinkers as different attempts to live after the older synthesis has fractured. Each one exposes a real human pressure, but each also shows what is lost when God and metaphysical order are removed or destabilized."
+      ],
+      "naturalism": [
+        "This head topic gathers thinkers whose work reshaped modern views of human nature. Darwin and Freud are powerful because they give natural explanations for things earlier understood through creation, design, sin, guilt, or the soul.",
+        "Sproul's concern is not careful study of nature. His concern is the worldview jump from studying nature to saying nature is all there is."
+      ],
+      "ideas-culture": [
+        "A useful way to read this bubble is to ask what kind of person or society an idea produces when it becomes normal. Sproul is less interested in whether a philosopher sounds impressive and more interested in the long-term fruit of that philosopher's assumptions.",
+        "This is why the book keeps connecting abstract thought to public life. A theory of human nature can become a theory of education. A theory of truth can become a theory of law. A theory of God can become a theory of moral obligation."
+      ],
+      "first-principles": [
+        "Sproul thinks many modern arguments are confused because people debate conclusions while hiding their starting points. Two people may disagree about politics, science, or ethics because they actually disagree at a deeper level about what kind of world they live in.",
+        "For learning the book, this is one of the best filters. Every chapter can be reduced to a small set of starting assumptions: what is real, how truth is known, what humans are, and whether God is necessary for meaning."
+      ],
+      "ultimate-reality": [
+        "Sproul treats the early answers as primitive but not silly. Water, air, number, fire, being, and mind are all attempts to name something stable enough to explain everything else.",
+        "The real value is not memorizing each ancient answer. The value is seeing philosophy begin as a search for the deepest explanation, the thing without which ordinary experience would not make sense."
+      ],
+      "change-being": [
+        "This bubble is one of the book's deep background tensions. If everything changes, then truth seems unstable. But if only unchanging being is real, then the changing world we experience becomes hard to explain.",
+        "Plato and Aristotle matter because they each try to hold both sides together. They want a world where change is real, but where truth, identity, and order are not swallowed by change."
+      ],
+      "plato-forms": [
+        "Sproul presents Plato as a defender of objective truth against a culture sliding into skepticism and power games. Plato does not want justice to mean whatever the strongest speaker or ruler says it means.",
+        "The theory of forms also explains why humans can compare imperfect things to perfect standards. We can call something unjust only because we have some access, however partial, to justice as a real standard."
+      ],
+      "aristotle-causes": [
+        "Aristotle helps make philosophy more earthbound. Instead of escaping the physical world to find meaning, he asks how actual things are structured and what they are for.",
+        "Sproul cares about this because purpose is hard to keep if reality is reduced to blind material motion. Aristotle's final cause gives later Christian thinkers a way to say nature is ordered toward ends."
+      ],
+      "aquinas-bridge": [
+        "This is one of Sproul's favorite parts of the story because Aquinas refuses a false choice between faith and thought. Reason is not treated as an enemy of God; it is treated as one of God's gifts.",
+        "The bridge also matters apologetically. If creation really displays order, causality, contingency, and purpose, then the world can point beyond itself without becoming Scripture or replacing Scripture."
+      ],
+      "descartes-certainty": [
+        "Descartes is trying to answer skepticism, but Sproul sees the cure as creating new problems. Once the self becomes the foundation, philosophy has to explain how the self gets back out to the world.",
+        "This shift helps explain why modern philosophy often feels inward and anxious. The question is no longer simply what is real, but whether my mind can securely know anything beyond itself."
+      ],
+      "locke-hume": [
+        "Locke's empiricism feels commonsense: we learn through experience. Sproul does not present that as foolish. The problem comes when experience becomes the only acceptable source of knowledge.",
+        "Hume then exposes the pressure inside empiricism. If we only know impressions, then cause, self, God, miracle, and even scientific expectation become difficult to justify in a strong way."
+      ],
+      "kant-limit": [
+        "Kant is important because he is both a rescue attempt and a breaking point. He wants to save knowledge from Hume, but he does so by making the mind's structuring role central.",
+        "Sproul's worry is that Kant leaves us with knowledge of appearances while placing ultimate reality at a distance. That move changes what later philosophers think reason can do."
+      ],
+      "marx-materialism": [
+        "Marx belongs in the book because his philosophy becomes a social program. His ideas are not only about interpreting the world; they are about changing ownership, class relations, and political power.",
+        "Sproul's critique is that Marx diagnoses real suffering but gives a wrong cure. If the deepest human problem is not merely economic, then economic revolution cannot produce the promised new humanity."
+      ],
+      "kierkegaard-faith": [
+        "Kierkegaard is a different kind of modern thinker. He does not respond to the crisis by building a new grand system. He responds by forcing attention back onto the individual who must choose before God.",
+        "For Sproul, Kierkegaard is both valuable and risky. He recovers the personal seriousness of faith, but his emphasis on subjectivity can also be taken in directions that weaken objective truth."
+      ],
+      "nietzsche-nihilism": [
+        "Sproul's treatment of Nietzsche is sharp because Nietzsche sees the cultural problem clearly. If a civilization keeps Christian morality while rejecting the Christian God, Nietzsche thinks it is living off borrowed capital.",
+        "That makes this bubble important for modern culture. Sproul wants the reader to see that the death of God is not one isolated doctrine changing. It affects value, guilt, identity, courage, weakness, power, and meaning."
+      ],
+      "sartre-freedom": [
+        "Sartre turns the loss of God into a theory of human freedom. If there is no Creator, then there is no given human essence that tells us what we are for.",
+        "Sproul sees the emotional cost of this view. It can sound liberating at first, but it leaves the person responsible for self-creation in a world without final moral or metaphysical support."
+      ],
+      "darwin-freud": [
+        "Sproul includes Darwin and Freud because scientific theories can carry worldview consequences. Even when a theory begins in biology or psychology, it can change how people think about purpose, guilt, religion, and human dignity.",
+        "The key distinction is between explanation and reduction. Sproul is concerned when natural explanations are used to say there is nothing beyond nature, or when psychological explanations are used to dismiss faith as mere need."
+      ],
+      "gilson": [
+        "The conclusion gathers the whole book into a constructive proposal. Sproul does not want readers merely to criticize modern thought; he wants them to recover a better foundation.",
+        "That foundation is a renewed synthesis where science studies real nature, philosophy asks real metaphysical questions, and theology gives the final frame. In Sproul's terms, the goal is life coram Deo."
+      ]
+    };
+
+    Object.entries(longDetails).forEach(([id, details]) => {
+      const node = nodes.find((item) => item.id === id);
+      if (node) {
+        node.details = details;
+        node.discuss = [...node.discuss, ...(discussionExpansions[id] || [])];
+      }
+    });
+
+    Object.entries(discussionExpansions).forEach(([id, extra]) => {
+      const node = nodes.find((item) => item.id === id);
+      if (node && !node.details) node.discuss = [...node.discuss, ...extra];
+    });
+
+    function createNodes() {
+      nodes.forEach((node) => {
+        const button = document.createElement("button");
+        button.className = `node ${node.kind}`;
+        button.id = `node-${node.id}`;
+        button.style.left = `${node.x}px`;
+        button.style.top = `${node.y}px`;
+        button.type = "button";
+        button.dataset.id = node.id;
+        button.dataset.parent = node.parent || "";
+        button.innerHTML = `<span>${node.label}</span><span class="chev">›</span>`;
+        button.addEventListener("click", () => selectNode(node.id));
+        map.appendChild(button);
+      });
+      synthesisLinks.forEach((link) => {
+        const button = document.createElement("button");
+        button.className = "synth";
+        button.id = `synth-${link.id}`;
+        button.style.left = `${link.x}px`;
+        button.style.top = `${link.y}px`;
+        button.type = "button";
+        button.title = link.label;
+        button.textContent = "S";
+        button.addEventListener("click", () => selectNode(link.id));
+        map.appendChild(button);
+      });
+    }
+
+    function selectedBranch() {
+      const node = nodes.find((item) => item.id === activeId);
+      if (!node || node.kind === "root") return null;
+      return node.kind === "topic" ? node.id : node.parent;
+    }
+
+    function layoutVisibleLeaves() {
+      const branch = selectedBranch();
+      const visibleLeaves = nodes.filter((node) => node.kind === "leaf" && node.parent === branch);
+      const parent = nodes.find((node) => node.id === branch);
+      branchNote.style.display = branch ? "none" : "block";
+
+      if (!branch || !parent) {
+        map.style.minHeight = "860px";
+        return;
+      }
+
+      const gap = 82;
+      const topLimit = 54;
+      const branchCenter = parent.y + 30;
+      const start = Math.max(topLimit, branchCenter - ((visibleLeaves.length - 1) * gap) / 2 - 32);
+
+      visibleLeaves.forEach((node, index) => {
+        node.x = 780;
+        node.y = Math.round(start + index * gap);
+        const el = document.getElementById(`node-${node.id}`);
+        el.style.left = `${node.x}px`;
+        el.style.top = `${node.y}px`;
+      });
+
+      const bottom = start + visibleLeaves.length * gap + 70;
+      map.style.minHeight = `${Math.max(860, Math.ceil(bottom))}px`;
+    }
+
+    function updateVisibleNodes() {
+      const branch = selectedBranch();
+      layoutVisibleLeaves();
+
+      nodes.forEach((node) => {
+        const el = document.getElementById(`node-${node.id}`);
+        const visible = node.kind !== "leaf" || node.parent === branch;
+        el.classList.toggle("hidden", !visible);
+        el.classList.toggle("branch-muted", Boolean(branch && node.kind === "topic" && node.id !== branch));
+      });
+    }
+
+    function drawLines() {
+      lines.innerHTML = "";
+      const branch = selectedBranch();
+      nodes.filter((node) => node.parent).forEach((node) => {
+        const child = document.getElementById(`node-${node.id}`);
+        const parent = document.getElementById(`node-${node.parent}`);
+        if (!child || !parent || child.classList.contains("hidden") || parent.classList.contains("hidden")) return;
+        const childRect = child.getBoundingClientRect();
+        const parentRect = parent.getBoundingClientRect();
+        const mapRect = map.getBoundingClientRect();
+        const x1 = parentRect.right - mapRect.left;
+        const y1 = parentRect.top + parentRect.height / 2 - mapRect.top;
+        const x2 = childRect.left - mapRect.left;
+        const y2 = childRect.top + childRect.height / 2 - mapRect.top;
+        const lane = node.kind === "topic" ? x1 + 52 : x1 + 72;
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M ${x1} ${y1} L ${lane} ${y1} L ${lane} ${y2} L ${x2} ${y2}`);
+        const active = node.id === branch || node.parent === branch || node.id === activeId;
+        path.classList.toggle("branch-active", active);
+        lines.appendChild(path);
+      });
+    }
+
+    function selectNode(id) {
+      activeId = id;
+      document.querySelectorAll(".node, .synth").forEach((node) => node.classList.remove("active"));
+      const el = document.getElementById(`node-${id}`) || document.getElementById(`synth-${id}`);
+      if (el) el.classList.add("active");
+      updateVisibleNodes();
+      drawLines();
+      renderPanel();
+    }
+
+    function renderPanel() {
+      const node = nodes.find((item) => item.id === activeId) || synthesisLinks.find((item) => item.id === activeId);
+      panelTitle.textContent = node.label;
+      panelPath.textContent = node.path;
+      nodeType.textContent = node.kind === "root" ? "Main idea" : node.kind === "topic" ? "Head topic" : node.kind === "synthesis" ? "Synthesis bridge" : "Small bubble";
+      const paragraphs = node[mode].map((text) => `<p>${text}</p>`).join("");
+      const bullets = node.bullets.map((text) => `<li>${text}</li>`).join("");
+      const details = (node.details || []).map((item) => `
+        <div class="detail-card">
+          <strong>${item.label}</strong>
+          <p>${item.text}</p>
+        </div>
+      `).join("");
+      const prompt = node.kind === "leaf"
+        ? `Discuss what the source says about ${node.label}, in the larger context of The Consequences of Ideas.`
+        : node.kind === "synthesis"
+        ? `Explain how this bridge connects the two adjacent ideas in The Consequences of Ideas.`
+        : `Discuss how ${node.label} organizes the source's larger argument.`;
+      panelContent.innerHTML = `
+        <section>
+          <h3 class="section-title">${mode === "discuss" ? "Source Discussion" : "Simplest Explanation"}</h3>
+          ${paragraphs}
+        </section>
+        <section>
+          <h3 class="section-title">Keep These Details</h3>
+          <ul>${bullets}</ul>
+        </section>
+        ${details ? `
+        <section>
+          <h3 class="section-title">Richer Detail Layer</h3>
+          <div class="detail-grid">${details}</div>
+        </section>` : ""}
+        <section>
+          <h3 class="section-title">Click-style Prompt</h3>
+          <div class="prompt">${prompt}</div>
+        </section>
+      `;
+    }
+
+    discussBtn.addEventListener("click", () => {
+      mode = "discuss";
+      discussBtn.classList.add("active");
+      simpleBtn.classList.remove("active");
+      renderPanel();
+    });
+
+    simpleBtn.addEventListener("click", () => {
+      mode = "simple";
+      simpleBtn.classList.add("active");
+      discussBtn.classList.remove("active");
+      renderPanel();
+    });
+
+    createNodes();
+    requestAnimationFrame(() => {
+      selectNode("root");
+    });
+    window.addEventListener("resize", drawLines);
+  
+function phoneEsc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}
+function phoneParagraphs(items){return (items||[]).map(function(text){return '<p>'+phoneEsc(text)+'</p>'}).join('')}
+function phoneBullets(items){return (items||[]).length?'<ul>'+items.map(function(text){return '<li>'+phoneEsc(text)+'</li>'}).join('')+'</ul>':''}
+function phonePromptFor(node,type){var prompts=node.prompts||{};if(prompts[type])return prompts[type];if(type==='recall')return 'What are the main details about '+node.label+'?';if(type==='explain')return 'Explain '+node.label+' in very plain language.';return 'How does '+node.label+' connect to the larger argument of the book?'}
+function phoneDetails(node){return (node.details||[]).length?'<div class="phone-label">Richer Detail Layer</div><div class="phone-detail-grid">'+node.details.map(function(d){return '<div class="phone-detail"><strong>'+phoneEsc(d.label)+'</strong><p>'+phoneEsc(d.text)+'</p></div>'}).join('')+'</div>':''}
+function phonePromptBlock(node){return '<div class="phone-label">Recall / Explain / Connect</div><div class="phone-prompts"><div class="phone-prompt"><strong>Recall</strong><p>'+phoneEsc(phonePromptFor(node,'recall'))+'</p></div><div class="phone-prompt"><strong>Explain</strong><p>'+phoneEsc(phonePromptFor(node,'explain'))+'</p></div><div class="phone-prompt"><strong>Connect</strong><p>'+phoneEsc(phonePromptFor(node,'connect'))+'</p></div></div>'}
+function phoneMiniMap(topic,leaves,hasBefore,hasAfter){return '<div class="phone-small-map">'+(hasBefore?'<div class="phone-bubble synth">S</div>':'')+'<div class="phone-bubble topic">'+phoneEsc(topic.label)+'</div>'+leaves.map(function(leaf){return '<div class="phone-bubble leaf">'+phoneEsc(leaf.label)+'</div>'}).join('')+(hasAfter?'<div class="phone-bubble synth">S</div>':'')+'</div>'}
+function buildPhoneReader(){var reader=document.getElementById('phoneReader');if(!reader||typeof nodes==='undefined')return;var allNodes=nodes||[];var bridges=(typeof synthesisLinks==='undefined')?[]:synthesisLinks;var root=allNodes.find(function(n){return n.kind==='root'})||allNodes[0]||{};var topics=allNodes.filter(function(n){return n.kind==='topic'});var leaves=allNodes.filter(function(n){return n.kind==='leaf'});var title=root.label||document.title.replace(/ - Mindmap$/,'');var rootSimple=phoneParagraphs(root.simple);var rootDiscuss=phoneParagraphs((root.discuss||[]).slice(0,2));var rootBullets=phoneBullets(root.bullets);var topicHtml=topics.map(function(topic,index){var childLeaves=leaves.filter(function(leaf){return leaf.parent===topic.id});var bridge=bridges[index];var source=topic.sourceLocation?'<p class="phone-source">'+phoneEsc(topic.sourceLocation)+'</p>':'';var leafHtml=childLeaves.map(function(leaf){return '<section class="phone-subtopic"><h4>'+phoneEsc(leaf.label)+'</h4><div class="phone-label">Simplest Version</div>'+phoneParagraphs(leaf.simple)+'<div class="phone-label">Keep These Details</div>'+phoneBullets(leaf.bullets)+phoneDetails(leaf)+phonePromptBlock(leaf)+'</section>'}).join('');var bridgeHtml=bridge?'<section class="phone-bridge"><h3><span class="phone-s">S</span>'+phoneEsc(bridge.label)+'</h3>'+phoneParagraphs(bridge.simple&&bridge.simple.length?bridge.simple:(bridge.discuss||[]).slice(0,1))+'</section>':'';return '<details class="phone-topic" '+(index===0?'open':'')+'><summary>'+phoneEsc(topic.label)+'</summary><div class="phone-topic-body">'+source+phoneMiniMap(topic,childLeaves,index>0,index<topics.length-1)+'<div class="phone-label">Simplest Version</div>'+phoneParagraphs(topic.simple)+'<div class="phone-label">Source Discussion</div>'+phoneParagraphs((topic.discuss||[]).slice(0,3))+'<div class="phone-label">Keep These Details</div>'+phoneBullets(topic.bullets)+phoneDetails(topic)+phonePromptBlock(topic)+leafHtml+'</div></details>'+bridgeHtml}).join('');var bridgeReview=bridges.length?'<section class="phone-section"><div class="phone-card"><h2>Synthesis Bridges</h2>'+bridges.map(function(b){return '<div class="phone-bridge"><h3><span class="phone-s">S</span>'+phoneEsc(b.label)+'</h3>'+phoneParagraphs((b.discuss||[]).slice(0,2))+'</div>'}).join('')+'</div></section>':'';reader.innerHTML='<header class="phone-top"><p class="phone-kicker">Phone Reading Mode</p><h1 class="phone-title">'+phoneEsc(title)+'</h1><p class="phone-subtitle">A vertical version of the mindmap for reading on a smaller screen.</p><div class="phone-actions"><a class="phone-chip" href="#phoneTopics">Topics</a><a class="phone-chip" href="#phoneReview">Review</a><button class="phone-chip" type="button" id="phoneDesktopBtn">Desktop map</button></div></header><section class="phone-section"><div class="phone-card"><h2>Book Thesis</h2>'+(root.thesis?'<p>'+phoneEsc(root.thesis)+'</p>':rootSimple||rootDiscuss)+'</div><div class="phone-card"><h2>Core Details</h2>'+rootBullets+'</div></section><section class="phone-section" id="phoneTopics">'+topicHtml+'</section>'+bridgeReview+'<section class="phone-section" id="phoneReview"><div class="phone-card"><h2>Final Review</h2><div class="phone-prompts"><div class="phone-prompt"><strong>Recall</strong><p>Can you name the head topics in order and explain why each one matters?</p></div><div class="phone-prompt"><strong>Explain</strong><p>Can you explain the book thesis to someone who has not read the book?</p></div><div class="phone-prompt"><strong>Connect</strong><p>Which synthesis bridge best explains how the book moves from one major idea to the next?</p></div></div></div></section>';var desktopBtn=document.getElementById('phoneDesktopBtn');if(desktopBtn)desktopBtn.onclick=function(){document.body.classList.add('phone-show-desktop')}}
+function buildPrintGuide(){var printGuide=document.getElementById('printGuide');if(!printGuide||typeof nodes==='undefined')return;var allNodes=nodes||[];var bridges=(typeof synthesisLinks==='undefined')?[]:synthesisLinks;var root=allNodes.find(function(n){return n.kind==='root'})||allNodes[0]||{};var topics=allNodes.filter(function(n){return n.kind==='topic'});var leaves=allNodes.filter(function(n){return n.kind==='leaf'});function escp(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}function anchor(item){if(item.kind==='root')return 'print-root';if(item.kind==='synthesis')return 'print-bridge-'+item.id;return 'print-'+item.kind+'-'+item.id}function source(item){return item.sourceLocation||item.path||''}function paras(items){return (items||[]).map(function(x){return '<p>'+escp(x)+'</p>'}).join('')}function list(items){return (items||[]).length?'<ul>'+(items||[]).map(function(x){return '<li>'+escp(x)+'</li>'}).join('')+'</ul>':''}function itemPrompts(item){var p=item.prompts||{};return [{k:'Recall',v:p.recall||('What are the main details about '+item.label+'?')},{k:'Explain',v:p.explain||('Explain '+item.label+' in plain language.')},{k:'Connect',v:p.connect||('How does this connect to the book thesis?')}]}function bubble(item,cls,label){return '<a class="print-bubble '+cls+'" href="#'+anchor(item)+'">'+escp(label||item.label)+'</a>'}function dotKind(item){return item.kind==='leaf'?'leaf':item.kind==='synthesis'?'synthesis':item.kind==='root'?'root':''}function lowerBlocks(item,includePrompts){var details='';if(item.bullets&&item.bullets.length){details+='<div class="print-detail"><strong>Keep These Details</strong>'+list(item.bullets)+'</div>'}if(item.misreadings&&item.misreadings.length){details+='<div class="print-detail"><strong>Misreadings to Avoid</strong>'+list(item.misreadings)+'</div>'}(item.details||[]).forEach(function(d){details+='<div class="print-detail"><strong>'+escp(d.label)+'</strong><p>'+escp(d.text)+'</p></div>'});var prompts=includePrompts?itemPrompts(item).map(function(p){return '<div class="print-prompt"><strong>'+escp(p.k)+'</strong><p>'+escp(p.v)+'</p></div>'}).join(''):'';if(!details&&!prompts)return '';return '<div class="bubble-lower"><div class="detail-stack">'+details+'</div><div class="prompt-stack">'+prompts+'</div></div>'}function page(item,typeLabel,extraClass,includePrompts){var bridgeClass=item.kind==='synthesis'?' bridge-note-print':'';return '<section class="packet-page bubble-page '+(extraClass||'')+'" id="'+anchor(item)+'"><div class="bubble-header"><div><p class="print-kicker">'+escp(typeLabel)+'</p><div class="bubble-title-row"><span class="bubble-dot '+dotKind(item)+'"></span><h2>'+escp(item.label||'')+'</h2></div><p class="bubble-meta">'+escp(source(item))+'</p></div><a class="print-back" href="#print-overview">Overview</a></div><div class="reading-stack"><div class="read-card simple"><div class="print-label">Simplest Version</div>'+paras(item.simple)+'</div><div class="read-card discuss'+bridgeClass+'"><div class="print-label">Source Discussion</div>'+paras(item.discuss)+'</div></div>'+lowerBlocks(item,includePrompts)+'</section>'}var out='<section class="packet-page cover-page" id="print-root"><div><p class="print-kicker">Landscape Study Guide</p><h1>'+escp(root.label||document.title.replace(/ - Mindmap$/,''))+'</h1><div class="print-thesis"><p>'+escp(root.thesis||((root.simple||root.discuss||[])[0]||''))+'</p></div></div><div class="print-overview" id="print-overview"><div class="print-root-col">'+bubble(root,'print-root-bubble',root.label||document.title.replace(/ - Mindmap$/,''))+'</div><div class="print-rows">';topics.forEach(function(t,idx){var childLeaves=leaves.filter(function(l){return l.parent===t.id});var bridge=bridges[idx];out+='<div class="print-map-row">'+bubble(t,'print-topic-bubble',t.label)+'<div class="print-arrow">&rarr;</div><div class="print-leaf-stack">'+childLeaves.map(function(l){return bubble(l,'print-leaf-bubble',l.label)}).join('')+'</div>'+(bridge?bubble(bridge,'print-s-bubble','S'):'<span></span>')+'</div>'});out+='</div></div></section>';out+=page(root,'Main Idea','root-page',true);topics.forEach(function(t,idx){out+=page(t,'Head Topic','topic-page',true);leaves.filter(function(l){return l.parent===t.id}).forEach(function(l){out+=page(l,'Small Bubble','leaf-page',true)});if(bridges[idx])out+=page(bridges[idx],'Synthesis Bridge','bridge-page',false)});out+='<section class="packet-page review-page"><div class="bubble-header"><div><p class="print-kicker">Review</p><h2>Recall / Explain / Connect</h2><p class="bubble-meta">Use these after reading the individual bubble pages.</p></div><a class="print-back" href="#print-overview">Overview</a></div><div class="review-grid-print">'+topics.map(function(t){var p=t.prompts||{};return '<div class="print-detail"><strong>'+escp(t.label)+'</strong><p>'+escp(p.recall||'')+'</p><p>'+escp(p.connect||'')+'</p></div>'}).join('')+'</div></section>';printGuide.innerHTML=out}
+if(new URLSearchParams(location.search).has('readerPdf'))document.body.classList.add('reader-pdf');
+buildPrintGuide();
+var printBtn=document.getElementById('printBtn');if(printBtn)printBtn.addEventListener('click',function(){buildPrintGuide();window.print()});
+buildPhoneReader();
+</script>
+</body>
+</html>
